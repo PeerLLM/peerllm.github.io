@@ -27,7 +27,12 @@ peerllm-host models engine Qwen4-35B-A3B-Q5_K_M strata
 peerllm-host models engine Qwen4-35B-A3B-Q5_K_M llama.cpp
 ```
 
-and `peerllm-host models list` marks which models can switch and which ones have. The switch is per model on purpose. A host that serves five models can keep four on llama.cpp and put the one big mixture of experts on the engine that was built for it. There is no global setting, because there is no engine that is right for every model on every machine.
+and `peerllm-host models list` marks which models can switch and which ones have. The switch itself asks nothing of you. It checks that an engine build exists for your machine, and if none does it refuses on the spot and says why, before anything is downloaded.
+
+<!-- SCREENSHOT: Available LLMs row for Qwen4-35B-A3B with the "Strata-ready" tag and its menu open on "Run on Strata engine" -->
+<!-- <img src="/assets/images/host-4.6.0-electron-llm-menu-strata.png" alt="The Available LLMs menu in the desktop app with Run on Strata engine, Run on ds4 engine and Run on llama.cpp"> -->
+
+The switch is per model on purpose. A host that serves five models can keep four on llama.cpp and put the one big mixture of experts on the engine that was built for it. There is no global setting, because there is no engine that is right for every model on every machine.
 
 Both new engines are other people's open source work, and I want to credit them by name before I describe what the host does with them.
 
@@ -37,7 +42,15 @@ Both new engines are other people's open source work, and I want to credit them 
 
 Strata is not a general GGUF runner. It runs models that have been prepared for it, through a pack that sits beside the model's GGUF and names the engine's arguments and the file to tokenize with. The host treats the presence of that pack as the signal: a model with its pack beside it is Strata-ready, and only such a model offers the Strata entry in its menu. In 4.6.0, a model in the PeerLLM catalog that has a prepared pack brings the pack with it. Download Qwen4-35B-A3B from the catalog and the host downloads the pack after the model file, checks its SHA-256, and unpacks it beside the model, so the model is Strata-ready the moment the download finishes. A pack that fails its check is reported and not kept, and the model stays on llama.cpp. Nothing half-verified is used.
 
-The engine itself is also fetched for you. Strata ships one build per GPU family, with a checksum file, and in 4.5.0 you had to find the right one and point the host at it. In 4.6.0 the first time a model switched to Strata loads, the host reads your machine, picks the build it needs from Strata's pinned release, downloads it, checks it against the release's checksums, unpacks it under the host's data folder and starts it. The host knows the difference between an NVIDIA card whose driver can take CUDA 13 and one that needs CUDA 12, between the AMD generations that each get their own build, between an Intel card that takes the SYCL build and an Apple Silicon Mac that takes the Metal one. On my own machine the engine download, the model load and the first correct answer took well under a minute, with no hand step anywhere. The release the host fetches from is pinned inside the host, because Strata's protocol changes between engine versions and I want every host on a build that was tested on real machines before it shipped. Moving that pin is a host release of its own. If you built the engine yourself, a setting under Server > Advanced, or `strataEnginePath` in the command-line host, still lets you point at it.
+<!-- SCREENSHOT: download center showing the Qwen4 pack downloading after the model file (Strata pack badge) -->
+<!-- <img src="/assets/images/host-4.6.0-electron-pack-download.png" alt="The download center fetching the Strata pack beside the Qwen4-35B-A3B model file"> -->
+
+The engine itself is also fetched for you. Strata ships one build per GPU family, with a checksum file, and in 4.5.0 you had to find the right one and point the host at it. In 4.6.0 the first time a model switched to Strata loads, the host reads your machine, picks the build it needs from Strata's pinned release, downloads it, checks it against the release's checksums, unpacks it under the host's data folder and starts it. The host knows the difference between an NVIDIA card whose driver can take CUDA 13 and one that needs CUDA 12, between the AMD generations that each get their own build, between an Intel card that takes the SYCL build and an Apple Silicon Mac that takes the Metal one. On my own machine the engine download, the model load and the first correct answer took well under a minute, with no hand step anywhere. The release the host fetches from is pinned inside the host, because Strata's protocol changes between engine versions and I want every host on a build that was tested on real machines before it shipped. Moving that pin is a host release of its own.
+
+<!-- SCREENSHOT: the model row after the switch with the "Strata engine" tag, or the log lines of the first-use engine fetch and load -->
+<!-- <img src="/assets/images/host-4.6.0-electron-strata-engine-tag.png" alt="A model row in Available LLMs marked Strata engine after the switch"> -->
+
+If you built the engine yourself, a setting under Server > Advanced, or `strataEnginePath` in the command-line host, still lets you point at it.
 
 A few honest limits. Strata ships no Vulkan build, no build for Intel Macs, and none for Linux on arm64, which includes the DGX Spark; such a machine is told so plainly when it tries. Under Strata the host does not apply grammars, refuses tool calls with a clear error, and reports the network's answer scoring as unsupported; those turns continue to go to llama.cpp, and the log says so. Strata is a young project that moves fast, which is the other reason the host pins a release instead of following the latest one.
 
@@ -46,6 +59,8 @@ A few honest limits. Strata ships no Vulkan build, no build for Intel Macs, and 
 The second engine is for the other end of the room. [ds4](https://github.com/antirez/ds4), also called DwarfStar, is written by antirez and released under the MIT license. It runs the newest generation of large open models: DeepSeek V4 and V4.1, GLM 5.2 and 5.3, Mistral 5, Qwen3.8 Flash Next and Qwen4-35B-A3B. These are models for machines with a lot of unified or graphics memory, the kind of thing a 64 or 128 gigabyte Apple Silicon Mac or a DGX Spark was built to do, and ds4 runs them on Apple Silicon Macs and on Linux GPUs, CUDA and ROCm, the DGX Spark included.
 
 ds4 comes bundled. It runs inside the host's own engine worker, so there is nothing to download, install or point at. A model is ds4-ready when its GGUF's own header names one of ds4's architectures; the host reads the file, never its name, so a renamed file does not fool it. On a machine ds4 supports, such a model shows "ds4-ready" in Available LLMs and offers "Run on ds4 engine" in its menu. ds4 owns its own tokenizer and chat templates, keeps a reasoning model's thoughts apart from its answer, and reuses a conversation's prefix from turn to turn, which makes a long chat on a big model noticeably cheaper.
+
+<!-- SCREENSHOT (optional, needs Toni Spark or a Mac): a ds4-ready model and its "Run on ds4 engine" entry -->
 
 On Windows and on Intel Macs ds4 is not available, and every model there keeps running on llama.cpp. I will come back to Windows. As with Strata, grammars, tool calls and answer scoring stay with llama.cpp for now.
 
