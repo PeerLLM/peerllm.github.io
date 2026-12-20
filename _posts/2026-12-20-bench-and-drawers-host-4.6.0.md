@@ -29,8 +29,7 @@ peerllm-host models engine Qwen4-35B-A3B-Q5_K_M llama.cpp
 
 and `peerllm-host models list` marks which models can switch and which ones have. The switch itself asks nothing of you. It checks that an engine build exists for your machine, and if none does it refuses on the spot and says why, before anything is downloaded.
 
-<!-- SCREENSHOT: Available LLMs row for Qwen4-35B-A3B with the "Strata-ready" tag and its menu open on "Run on Strata engine" -->
-<!-- <img src="/assets/images/host-4.6.0-electron-llm-menu-strata.png" alt="The Available LLMs menu in the desktop app with Run on Strata engine, Run on ds4 engine and Run on llama.cpp"> -->
+<img src="/assets/images/host-4.6.0-electron-llm-menu-strata.png" alt="Available LLMs in the desktop app: the Qwen4 35B A3B row carries a Strata-ready tag and its menu offers Run on Strata engine">
 
 The switch is per model on purpose. A host that serves five models can keep four on llama.cpp and put the one big mixture of experts on the engine that was built for it. There is no global setting, because there is no engine that is right for every model on every machine.
 
@@ -59,8 +58,6 @@ A few honest limits. Strata ships no Vulkan build, no build for Intel Macs, and 
 The second engine is for the other end of the room. [ds4](https://github.com/antirez/ds4), also called DwarfStar, is written by antirez and released under the MIT license. It runs the newest generation of large open models: DeepSeek V4 and V4.1, GLM 5.2 and 5.3, Mistral 5, Qwen3.8 Flash Next and Qwen4-35B-A3B. These are models for machines with a lot of unified or graphics memory, the kind of thing a 64 or 128 gigabyte Apple Silicon Mac or a DGX Spark was built to do, and ds4 runs them on Apple Silicon Macs and on Linux GPUs, CUDA and ROCm, the DGX Spark included.
 
 ds4 comes bundled. It runs inside the host's own engine worker, so there is nothing to download, install or point at. A model is ds4-ready when its GGUF's own header names one of ds4's architectures; the host reads the file, never its name, so a renamed file does not fool it. On a machine ds4 supports, such a model shows "ds4-ready" in Available LLMs and offers "Run on ds4 engine" in its menu. ds4 owns its own tokenizer and chat templates, keeps a reasoning model's thoughts apart from its answer, and reuses a conversation's prefix from turn to turn, which makes a long chat on a big model noticeably cheaper.
-
-<!-- SCREENSHOT (optional, needs Toni Spark or a Mac): a ds4-ready model and its "Run on ds4 engine" entry -->
 
 On Windows and on Intel Macs ds4 is not available, and every model there keeps running on llama.cpp. I will come back to Windows. As with Strata, grammars, tool calls and answer scoring stay with llama.cpp for now.
 
