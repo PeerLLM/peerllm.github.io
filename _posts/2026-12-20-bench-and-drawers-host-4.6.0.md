@@ -46,8 +46,9 @@ Strata is not a general GGUF runner. It runs models that have been prepared for 
 
 The engine itself is also fetched for you. Strata ships one build per GPU family, with a checksum file, and in 4.5.0 you had to find the right one and point the host at it. In 4.6.0 the first time a model switched to Strata loads, the host reads your machine, picks the build it needs from Strata's pinned release, downloads it, checks it against the release's checksums, unpacks it under the host's data folder and starts it. The host knows the difference between an NVIDIA card whose driver can take CUDA 13 and one that needs CUDA 12, between the AMD generations that each get their own build, between an Intel card that takes the SYCL build and an Apple Silicon Mac that takes the Metal one. On my own machine, in the installed app, the engine download, the model load and the first correct answer took about half a minute from the moment I pressed send, with no hand step anywhere. The release the host fetches from is pinned inside the host, because Strata's protocol changes between engine versions and I want every host on a build that was tested on real machines before it shipped. Moving that pin is a host release of its own.
 
-<!-- SCREENSHOT: LLM Chat with Qwen4 35B A3B answering on the Strata engine -->
-<!-- <img src="/assets/images/host-4.6.0-electron-chat-qwen4-strata.png" alt="The desktop app's LLM Chat answering a question with Qwen4 35B A3B running on the Strata engine."> -->
+<img src="/assets/images/host-4.6.0-electron-chat-qwen4-strata.png" alt="The desktop app's LLM Chat answering a question with Qwen4 35B A3B running on the Strata engine.">
+
+<img src="/assets/images/host-4.6.0-electron-logs-strata-fetch.png" alt="The Logs page of the desktop app showing the Strata engine being fetched for this machine, downloaded and started, then the model loading on Strata.">
 
 <img src="/assets/images/host-4.6.0-electron-strata-engine-tag.png" alt="Available LLMs after the switch: the Qwen4 35B A3B row now carries a Strata engine tag">
 
@@ -60,6 +61,10 @@ A few honest limits. Strata ships no Vulkan build, no build for Intel Macs, and 
 The second engine is for the other end of the room. [ds4](https://github.com/antirez/ds4), also called DwarfStar, is written by antirez and released under the MIT license. It runs the newest generation of large open models: DeepSeek V4 and V4.1, GLM 5.2 and 5.3, Mistral 5, Qwen3.8 Flash Next and Qwen4-35B-A3B. These are models for machines with a lot of unified or graphics memory, the kind of thing a 64 or 128 gigabyte Apple Silicon Mac or a DGX Spark was built to do, and ds4 runs them on Apple Silicon Macs and on Linux GPUs, CUDA and ROCm, the DGX Spark included.
 
 ds4 comes bundled. It runs inside the host's own engine worker, so there is nothing to download, install or point at. A model is ds4-ready when its GGUF's own header names one of ds4's architectures; the host reads the file, never its name, so a renamed file does not fool it. On a machine ds4 supports, such a model shows "ds4-ready" in Available LLMs and offers "Run on ds4 engine" in its menu. ds4 owns its own tokenizer and chat templates, keeps a reasoning model's thoughts apart from its answer, and reuses a conversation's prefix from turn to turn, which makes a long chat on a big model noticeably cheaper.
+
+<img src="/assets/images/host-4.6.0-electron-llm-menu-ds4.png" alt="Available LLMs on a DGX Spark host: a Qwen4 35B A3B row marked ds4-ready with its menu offering Run on ds4 engine, and a second row already running on the ds4 engine.">
+
+<img src="/assets/images/host-4.6.0-electron-chat-qwen4-ds4.png" alt="LLM Chat on a DGX Spark host answering a question with Qwen4 35B A3B running on the ds4 engine.">
 
 On Windows and on Intel Macs ds4 is not available, and every model there keeps running on llama.cpp. I will come back to Windows. As with Strata, grammars, tool calls and answer scoring stay with llama.cpp for now.
 
